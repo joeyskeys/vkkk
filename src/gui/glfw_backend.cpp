@@ -121,6 +121,10 @@ void GlfwBackend::poll_events() {
     glfwPollEvents();
 }
 
+void GlfwBackend::wait_events() {
+    glfwWaitEvents();
+}
+
 void GlfwBackend::set_resize_flag(bool* resized) {
     resize_flag = resized;
 }

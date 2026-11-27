@@ -23,6 +23,9 @@ public:
     virtual void wait_until_visible() = 0;
     virtual bool should_close() const = 0;
     virtual void poll_events() = 0;
+    // Block until the window toolkit receives an event. The application
+    // render loop uses this while its viewport is clean.
+    virtual void wait_events() = 0;
     virtual void set_resize_flag(bool* resized) = 0;
     virtual void* native_handle() const = 0;
 

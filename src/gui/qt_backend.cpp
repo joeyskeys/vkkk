@@ -10,6 +10,7 @@
 #include <QCoreApplication>
 #include <QCursor>
 #include <QEvent>
+#include <QEventLoop>
 #include <QFrame>
 #include <QGuiApplication>
 #include <QHBoxLayout>
@@ -652,6 +653,11 @@ bool QtBackend::should_close() const {
 
 void QtBackend::poll_events() {
     QCoreApplication::processEvents();
+}
+
+void QtBackend::wait_events() {
+    QCoreApplication::processEvents(
+        QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents);
 }
 
 void QtBackend::set_resize_flag(bool* resized) {

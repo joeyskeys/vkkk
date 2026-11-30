@@ -518,7 +518,10 @@ bool Context::load_mesh(const std::string& name, const Mesh& mesh) {
         wait_idle();
         unmap_mesh_cuda(name);
         deformable->second.sync(mesh, this);
-        deformable->second.rest_mesh.sync(mesh, this);
+        // A DrawableMgr upload may be a converted or posed draw update.
+        // Keep the canonical bind/rest allocation owned by the deformable
+        // resource; it is initialized by make_mesh_deformable and must not
+        // be silently replaced by the current display mesh.
         return true;
     }
     if (auto found = meshes.find(name); found != meshes.end()) {

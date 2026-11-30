@@ -84,6 +84,11 @@ target_link_libraries(vkkk
         assimp::assimp
         Freetype::Freetype
         ${SPIRV_CROSS_LIBRARIES})
+if(TARGET glm::glm)
+    target_link_libraries(vkkk PUBLIC glm::glm)
+elseif(TARGET glm::glm-header-only)
+    target_link_libraries(vkkk PUBLIC glm::glm-header-only)
+endif()
 
 if(VKKK_HAS_GLFW)
     target_sources(vkkk PRIVATE

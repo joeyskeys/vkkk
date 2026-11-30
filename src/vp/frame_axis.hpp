@@ -30,6 +30,11 @@ public:
     FrameAxisFeature(const Camera& camera, std::filesystem::path font_path = {},
         CoordinateSystem coordinate_system = {});
 
+    // Change the displayed basis without recreating the shared text
+    // billboards. Label resources are keyed by fixed names in Context and
+    // must survive a runtime coordinate-frame switch.
+    void set_coordinate_system(CoordinateSystem value);
+
     void on_attach(Context& context, vk::Extent2D extent);
     void on_update(Context& context, const Context::Frame& frame);
     void on_record(Context& context, vk::raii::CommandBuffer& cmd, uint32_t image_index);

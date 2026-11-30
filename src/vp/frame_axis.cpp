@@ -156,6 +156,11 @@ FrameAxisFeature::FrameAxisFeature(const Camera& scene_camera, std::filesystem::
 {
 }
 
+void FrameAxisFeature::set_coordinate_system(CoordinateSystem value)
+{
+    coordinate_system = std::move(value);
+}
+
 void FrameAxisFeature::on_attach(Context& context, vk::Extent2D) {
     if (!is_orthogonal_frame(coordinate_system)
         || !create_axis_lines(context) || !create_pipeline(context))

@@ -6,6 +6,7 @@
 #include <utility>
 
 #include <QApplication>
+#include <QAction>
 #include <QCloseEvent>
 #include <QCoreApplication>
 #include <QCursor>
@@ -16,6 +17,8 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QMenu>
+#include <QMenuBar>
 #include <QMouseEvent>
 #include <QSet>
 #include <QString>
@@ -317,6 +320,9 @@ public:
         layout->setContentsMargins(0, 0, 0, 0);
         layout->setSpacing(0);
 
+        menu_bar = new QMenuBar(this);
+        layout->addWidget(menu_bar, 0);
+
         main_splitter = new QSplitter(Qt::Horizontal, this);
         main_splitter->setChildrenCollapsible(false);
         left_splitter = new QSplitter(Qt::Vertical, main_splitter);
@@ -399,6 +405,33 @@ public:
         return hud_panel != nullptr ? hud_panel->content() : nullptr;
     }
 
+    void add_menu_action(
+        const QString& menu_name, const QString& action_name,
+        std::function<void()> callback)
+    {
+        if (menu_bar == nullptr || action_name.isEmpty()
+            || !callback)
+        {
+            return;
+        }
+        QMenu* menu = nullptr;
+        for (const auto& entry : menus) {
+            if (entry.first == menu_name) {
+                menu = entry.second;
+                break;
+            }
+        }
+        if (menu == nullptr) {
+            menu = menu_bar->addMenu(menu_name);
+            menus.emplace_back(menu_name, menu);
+        }
+        auto* action = menu->addAction(action_name);
+        QObject::connect(action, &QAction::triggered, this,
+            [callback = std::move(callback)] {
+                callback();
+            });
+    }
+
     void set_status(const QString& text) {
         if (status_label != nullptr) {
             status_label->setText(text);
@@ -465,9 +498,11 @@ private:
     QSplitter* main_splitter = nullptr;
     QSplitter* left_splitter = nullptr;
     QSplitter* right_splitter = nullptr;
+    QMenuBar* menu_bar = nullptr;
     QWidget* viewport_widget = nullptr;
     QtPanelFrame* hud_panel = nullptr;
     QLabel* status_label = nullptr;
+    std::vector<std::pair<QString, QMenu*>> menus;
     std::vector<QtPanelFrame*> panel_frames;
     double left_ratio = 0.22;
     double right_ratio = 0.30;
@@ -566,6 +601,18 @@ void QtBackend::set_status(const std::string& text) {
     if (main != nullptr) {
         main->set_status(QString::fromStdString(text));
     }
+}
+
+void QtBackend::add_menu_action(
+    const char* menu, const char* action,
+    std::function<void()> callback)
+{
+    if (main == nullptr || menu == nullptr || action == nullptr) {
+        return;
+    }
+    main->add_menu_action(
+        QString::fromUtf8(menu), QString::fromUtf8(action),
+        std::move(callback));
 }
 
 std::vector<const char*> QtBackend::instance_extensions(bool enable_validation) const {

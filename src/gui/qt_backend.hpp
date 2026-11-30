@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -34,6 +35,9 @@ public:
     QWidget* hud_panel() const;
     void set_right_dock_ratio(double ratio);
     void set_status(const std::string& text);
+    void add_menu_action(
+        const char* menu, const char* action,
+        std::function<void()> callback);
 
     std::vector<const char*> instance_extensions(bool enable_validation) const override;
     VkSurfaceKHR create_surface(VkInstance instance) override;

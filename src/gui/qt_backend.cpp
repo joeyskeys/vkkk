@@ -707,6 +707,12 @@ void QtBackend::wait_events() {
         QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents);
 }
 
+void QtBackend::wake_events() {
+    if (main != nullptr) {
+        QCoreApplication::postEvent(main, new QEvent(QEvent::User));
+    }
+}
+
 void QtBackend::set_resize_flag(bool* resized) {
     if (surface_window != nullptr) {
         surface_window->resize_flag = resized;

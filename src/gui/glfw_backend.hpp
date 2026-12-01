@@ -33,6 +33,7 @@ public:
     bool should_close() const override;
     void poll_events() override;
     void wait_events() override;
+    void wake_events() override;
     void set_resize_flag(bool* resized) override;
     void* native_handle() const override;
     InputPointer pointer() const override;

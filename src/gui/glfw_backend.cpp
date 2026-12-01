@@ -125,6 +125,10 @@ void GlfwBackend::wait_events() {
     glfwWaitEvents();
 }
 
+void GlfwBackend::wake_events() {
+    glfwPostEmptyEvent();
+}
+
 void GlfwBackend::set_resize_flag(bool* resized) {
     resize_flag = resized;
 }

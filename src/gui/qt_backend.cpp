@@ -169,12 +169,39 @@ public:
     }
 
     bool eventFilter(QObject* watched, QEvent* event) override {
-        if (event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease) {
-            const auto* key_event = static_cast<QKeyEvent*>(event);
-            set_key(key_event->key(), event->type() == QEvent::KeyPress,
-                key_event->modifiers());
+        const auto type = event->type();
+        if (type == QEvent::ApplicationDeactivate
+            || type == QEvent::WindowDeactivate)
+        {
+            clear_key_state();
         }
-        else if (event->type() == QEvent::Wheel && watched != this
+        else if (type == QEvent::FocusOut
+            && is_viewport_key_target(watched))
+        {
+            // A key release may be delivered to the widget that receives
+            // focus next. Do not leave a viewport key latched in that case.
+            clear_key_state();
+        }
+        else if (type == QEvent::FocusIn
+            && !is_viewport_key_target(watched))
+        {
+            clear_key_state();
+        }
+        else if (type == QEvent::KeyPress || type == QEvent::KeyRelease) {
+            const auto* key_event = static_cast<QKeyEvent*>(event);
+            if (is_viewport_key_target(watched)) {
+                set_key(key_event->key(), type == QEvent::KeyPress,
+                    key_event->modifiers());
+            }
+            else {
+                // This filter is installed on the application, so it also
+                // sees keys sent to dock widgets and the script editor.
+                // Those events belong to their focused widget, not the
+                // viewport's input state.
+                clear_key_state();
+            }
+        }
+        else if (type == QEvent::Wheel && watched != this
             && is_viewport_wheel_target(watched))
         {
             // Wheel events on the embedded window container do not always
@@ -220,6 +247,19 @@ protected:
     }
 
 private:
+    bool is_viewport_key_target(const QObject* watched) const {
+        if (watched == this) {
+            return true;
+        }
+        if (viewport_container == nullptr || watched == nullptr) {
+            return false;
+        }
+        const auto* widget = qobject_cast<const QWidget*>(watched);
+        return widget != nullptr
+            && (widget == viewport_container
+                || viewport_container->isAncestorOf(widget));
+    }
+
     bool is_viewport_wheel_target(const QObject* watched) const {
         if (viewport_container == nullptr || watched == nullptr) {
             return false;
@@ -229,6 +269,12 @@ private:
             && (widget == viewport_container
                 || viewport_container->isAncestorOf(widget));
     }
+
+    void clear_key_state() {
+        keys.clear();
+        keypad_keys.clear();
+    }
+
     void set_button(Qt::MouseButton button, bool pressed) {
         if (button == Qt::LeftButton) {
             buttons[0] = pressed;
@@ -524,8 +570,9 @@ QtBackend::QtBackend(int width, int height, const char* title) {
     surface_window->create();
     if (auto* application = QCoreApplication::instance()) {
         // ControlMap polls edge transitions after processEvents(). Install
-        // the filter on the application so key presses from dock widgets are
-        // visible to the window-level input state as well as the viewport.
+        // the filter on the application so viewport key presses are captured
+        // even when delivered through the embedded window container. The
+        // filter itself rejects keys targeted at dock widgets.
         application->installEventFilter(surface_window);
     }
 

@@ -400,6 +400,14 @@ public:
         uint64_t serial = 0;
     };
 
+    struct FrameTiming {
+        double fence_wait_ms = 0.0;
+        double acquire_ms = 0.0;
+        double image_fence_wait_ms = 0.0;
+        double command_record_ms = 0.0;
+        double submit_present_ms = 0.0;
+    };
+
     // Initialization, window, and swapchain
     Context(bool enable_debug_m = true);
 
@@ -482,6 +490,9 @@ public:
     void record_frame(const Frame& frame,
         const std::function<void(vk::raii::CommandBuffer&, uint32_t)>& emit_func);
     void end_frame(const Frame& frame);
+    const FrameTiming& last_frame_timing() const noexcept {
+        return last_frame_timing_;
+    }
     // Legacy callback-based convenience API. Prefer begin_frame/record_frame/end_frame.
     void draw_frame();
 
@@ -836,6 +847,7 @@ private:
     UpdateCallback update_cbk_;
     ResizeCallback resize_cbk_;
     std::chrono::steady_clock::time_point last_frame_time_ = std::chrono::steady_clock::now();
+    FrameTiming last_frame_timing_{};
     bool frame_active = false;
     bool frame_recorded = false;
     uint32_t active_frame_image_index = ~0u;

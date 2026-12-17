@@ -724,10 +724,16 @@ bool Context::begin_frame(Frame& frame) {
         throw std::runtime_error("begin_frame called while another frame is active");
     }
 
+    last_frame_timing_ = {};
+    const auto fence_wait_start = std::chrono::steady_clock::now();
     device.waitForFences(*in_flight_fences[current_frame], vk::True, UINT64_MAX);
+    last_frame_timing_.fence_wait_ms =
+        std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - fence_wait_start).count();
 
     uint32_t image_index = 0;
     vk::Result result = vk::Result::eSuccess;
+    const auto acquire_start = std::chrono::steady_clock::now();
     try {
         std::tie(result, image_index) =
             swapchain.acquireNextImage(UINT64_MAX, *image_available_semaphores[current_frame], nullptr);
@@ -740,6 +746,9 @@ bool Context::begin_frame(Frame& frame) {
     catch (const vk::SurfaceLostKHRError&) {
         return false;
     }
+    last_frame_timing_.acquire_ms =
+        std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - acquire_start).count();
     if (result == vk::Result::eErrorOutOfDateKHR) {
         frame_buffer_resized = false;
         recreate_swapchain();
@@ -750,7 +759,12 @@ bool Context::begin_frame(Frame& frame) {
     }
 
     if (images_in_flight[image_index] != VK_NULL_HANDLE) {
+        const auto image_fence_wait_start = std::chrono::steady_clock::now();
         device.waitForFences(images_in_flight[image_index], vk::True, UINT64_MAX);
+        last_frame_timing_.image_fence_wait_ms =
+            std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now()
+                    - image_fence_wait_start).count();
     }
     images_in_flight[image_index] = *in_flight_fences[current_frame];
 
@@ -778,9 +792,13 @@ void Context::record_frame(const Frame& frame,
         throw std::runtime_error("record_frame called more than once for a frame");
     }
 
+    const auto record_start = std::chrono::steady_clock::now();
     begin_cmds(frame.image_index);
     emit_func(command_buffers[frame.image_index], frame.image_index);
     end_cmds(frame.image_index);
+    last_frame_timing_.command_record_ms =
+        std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - record_start).count();
     frame_recorded = true;
 }
 
@@ -794,6 +812,7 @@ void Context::end_frame(const Frame& frame) {
         throw std::runtime_error("end_frame called before record_frame");
     }
 
+    const auto submit_start = std::chrono::steady_clock::now();
     device.resetFences(*in_flight_fences[current_frame]);
 
     vk::PipelineStageFlags wait_stage_mask(vk::PipelineStageFlagBits::eColorAttachmentOutput);
@@ -836,6 +855,9 @@ void Context::end_frame(const Frame& frame) {
     frame_recorded = false;
     active_frame_image_index = ~0u;
     active_frame_serial = 0;
+    last_frame_timing_.submit_present_ms =
+        std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - submit_start).count();
 }
 
 void Context::draw_frame() {

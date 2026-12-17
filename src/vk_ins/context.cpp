@@ -401,6 +401,10 @@ void Context::create_swapchain() {
 
     std::vector<vk::PresentModeKHR> present_modes = physical_device.getSurfacePresentModesKHR(*surface);
     vk::PresentModeKHR present_mode = choose_present_mode(present_modes);
+    std::cout << "vkkk swapchain: present_mode="
+              << (present_mode == vk::PresentModeKHR::eMailbox
+                      ? "mailbox" : "fifo")
+              << ", images=" << min_image_count << '\n';
 
     vk::SwapchainCreateInfoKHR swapchain_create_info{};
     swapchain_create_info.surface = *surface;
